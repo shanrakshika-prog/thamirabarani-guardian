@@ -1,9 +1,10 @@
 generator client {
   provider = "prisma-client-js"
 }
+
 datasource db {
   provider = "postgresql"
-  url = env("DATABASE_URL")
+  url      = env("DATABASE_URL")
 }
 
 enum Role {
@@ -12,10 +13,12 @@ enum Role {
   GROUP_LEADER
   ADMINISTRATOR
 }
+
 enum AccountStatus {
   ACTIVE
   SUSPENDED
 }
+
 enum GroupType {
   NCC
   NSS
@@ -28,10 +31,12 @@ enum GroupType {
   OTHER
   COMMUNITY
 }
+
 enum Privacy {
   PUBLIC
   PRIVATE
 }
+
 enum WasteCategory {
   PLASTIC
   FOOD
@@ -42,15 +47,18 @@ enum WasteCategory {
   MIXED
   OTHER
 }
+
 enum MemberRole {
   LEADER
   MEMBER
 }
+
 enum RequestStatus {
   PENDING
   APPROVED
   REJECTED
 }
+
 enum ReportStatus {
   SUBMITTED
   UNDER_VERIFICATION
@@ -61,6 +69,7 @@ enum ReportStatus {
   CLEANING_COMPLETED
   CLOSED
 }
+
 enum CampaignStatus {
   DRAFT
   PUBLISHED
@@ -71,6 +80,7 @@ enum CampaignStatus {
   CANCELLED
   SUSPENDED
 }
+
 enum ParticipationStatus {
   PENDING
   ACCEPTED
@@ -78,21 +88,25 @@ enum ParticipationStatus {
   WAITLISTED
   CANCELLED
 }
+
 enum EvidenceStatus {
   SUBMITTED
   VERIFIED
   REJECTED
 }
+
 enum LiveStatus {
   SUBMITTED
   UNDER_REVIEW
   VERIFIED
   REJECTED
 }
+
 enum CertStatus {
   ISSUED
   REVOKED
 }
+
 enum ReservationStatus {
   PENDING
   APPROVED
@@ -102,363 +116,402 @@ enum ReservationStatus {
 }
 
 model User {
-  id           String   @id @default(uuid())
-  email        String   @unique
-  passwordHash String
-  role         Role     @default(PUBLIC_USER)
-  status       AccountStatus @default(ACTIVE)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  profile      Profile?
-  memberships  GroupMember[]
-  ledGroups    Group[]  @relation("GroupLeader")
-  reports      PollutionReport[]
-  liveEvidence LiveEvidence[] @relation("EvVolunteer")
-  liveReviewed LiveEvidence[] @relation("EvReviewer")
-  participations Participant[]
+  id                    String                 @id @default(uuid())
+  email                 String                 @unique
+  passwordHash          String
+  role                  Role                   @default(PUBLIC_USER)
+  status                AccountStatus          @default(ACTIVE)
+  suspendedReason       String?
+  notifPrefs            Json?
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  profile               Profile?
+  memberships           GroupMember[]
+  ledGroups             Group[]                @relation("GroupLeader")
+  reports               PollutionReport[]
+  liveEvidence          LiveEvidence[]         @relation("EvVolunteer")
+  liveReviewed          LiveEvidence[]         @relation("EvReviewer")
+  participations        Participant[]
   participationRequests ParticipationRequest[]
-  certApprovals CertificateApproval[]
-  certificates Certificate[]
-  notifications Notification[]
-  deviceTokens DeviceToken[]
-  resetTokens  PasswordResetToken[]
-  auditLogs    AuditLog[]
-  invitationsSent Invitation[]
-  membershipRequests MembershipRequest[]
-  reservations CampaignReservation[]
-  campaignsCreated Campaign[]
+  certApprovals         CertificateApproval[]
+  certificates          Certificate[]
+  notifications         Notification[]
+  deviceTokens          DeviceToken[]
+  resetTokens           PasswordResetToken[]
+  auditLogs             AuditLog[]
+  invitationsSent       Invitation[]
+  membershipRequests    MembershipRequest[]
+  reservations          CampaignReservation[]
+  campaignsCreated      Campaign[]
 }
+
 model Profile {
-  id String @id @default(uuid())
-  userId String @unique
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  fullName String
-  mobile String?
-  imageUrl String?
-  district String?
+  id             String        @id @default(uuid())
+  userId         String        @unique
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName       String
+  mobile         String?
+  imageUrl       String?
+  district       String?
   organizationId String?
-  organization Organization? @relation(fields: [organizationId], references: [id])
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 }
+
 model Permission {
-  id String @id @default(uuid())
-  key String @unique
+  id          String           @id @default(uuid())
+  key         String           @unique
   description String?
-  roles RolePermission[]
+  roles       RolePermission[]
 }
+
 model RolePermission {
-  role Role
+  role         Role
   permissionId String
-  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
   @@id([role, permissionId])
 }
+
 model Organization {
-  id String @id @default(uuid())
-  name String @unique
-  type GroupType @default(COMMUNITY)
-  district String?
-  verified Boolean @default(false)
-  createdAt DateTime @default(now())
-  profiles Profile[]
-  groups Group[]
+  id        String    @id @default(uuid())
+  name      String    @unique
+  type      GroupType @default(COMMUNITY)
+  district  String?
+  verified  Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  profiles  Profile[]
+  groups    Group[]
 }
+
 model Group {
-  id String @id @default(uuid())
-  name String
-  description String?
-  type GroupType @default(COMMUNITY)
-  logoUrl String?
-  location String?
-  contactEmail String?
-  contactPhone String?
-  privacy Privacy @default(PUBLIC)
-  verified Boolean @default(false)
-  suspended Boolean @default(false)
-  leaderId String
-  leader User @relation("GroupLeader", fields: [leaderId], references: [id])
+  id             String                @id @default(uuid())
+  name           String
+  description    String?
+  type           GroupType             @default(COMMUNITY)
+  logoUrl        String?
+  location       String?
+  contactEmail   String?
+  contactPhone   String?
+  privacy        Privacy               @default(PUBLIC)
+  verified       Boolean               @default(false)
+  suspended      Boolean               @default(false)
+  leaderId       String
+  leader         User                  @relation("GroupLeader", fields: [leaderId], references: [id])
   organizationId String?
-  organization Organization? @relation(fields: [organizationId], references: [id])
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  members GroupMember[]
-  invitations Invitation[]
-  requests MembershipRequest[]
-  reservations CampaignReservation[]
-  campaigns Campaign[] @relation("AssignedGroup")
+  organization   Organization?         @relation(fields: [organizationId], references: [id])
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  members        GroupMember[]
+  invitations    Invitation[]
+  requests       MembershipRequest[]
+  reservations   CampaignReservation[]
+  campaigns      Campaign[]            @relation("AssignedGroup")
+
   @@index([leaderId])
 }
+
 model GroupMember {
-  id String @id @default(uuid())
-  groupId String
-  userId String
-  role MemberRole @default(MEMBER)
-  joinedAt DateTime @default(now())
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id       String     @id @default(uuid())
+  groupId  String
+  userId   String
+  role     MemberRole @default(MEMBER)
+  joinedAt DateTime   @default(now())
+  group    Group      @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user     User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@unique([groupId, userId])
   @@index([userId])
 }
+
 model Invitation {
-  id String @id @default(uuid())
-  groupId String
-  token String @unique
+  id          String    @id @default(uuid())
+  groupId     String
+  token       String    @unique
   createdById String
-  expiresAt DateTime?
-  revokedAt DateTime?
-  maxUses Int?
-  uses Int @default(0)
-  createdAt DateTime @default(now())
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  createdBy User @relation(fields: [createdById], references: [id])
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  maxUses     Int?
+  uses        Int       @default(0)
+  createdAt   DateTime  @default(now())
+  group       Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdBy   User      @relation(fields: [createdById], references: [id])
 }
+
 model MembershipRequest {
-  id String @id @default(uuid())
-  groupId String
-  userId String
-  status RequestStatus @default(PENDING)
-  createdAt DateTime @default(now())
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String        @id @default(uuid())
+  groupId   String
+  userId    String
+  status    RequestStatus @default(PENDING)
+  createdAt DateTime      @default(now())
+  group     Group         @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@unique([groupId, userId])
 }
+
 model PollutionLocation {
-  id String @id @default(uuid())
-  latitude Float
+  id        String            @id @default(uuid())
+  latitude  Float
   longitude Float
-  label String?
-  district String?
-  createdAt DateTime @default(now())
-  reports PollutionReport[]
+  label     String?
+  district  String?
+  createdAt DateTime          @default(now())
+  reports   PollutionReport[]
   campaigns Campaign[]
+
   @@index([latitude, longitude])
 }
+
 model PollutionReport {
-  id String @id @default(uuid())
-  reporterId String
-  locationId String
-  description String
-  photoUrls String[]
-  category WasteCategory
-  address String?
-  priority Float @default(0)
-  wasteVolume Int @default(1)
-  campaignId String?
-  mergedIntoId String?
-  recurrence Boolean @default(false)
+  id                   String            @id @default(uuid())
+  reporterId           String
+  locationId           String
+  description          String
+  photoUrls            String[]
+  category             WasteCategory
+  address              String?
+  priority             Float             @default(0)
+  wasteVolume          Int               @default(1)
+  campaignId           String?
+  mergedIntoId         String?
+  recurrence           Boolean           @default(false)
   recurrenceCampaignId String?
-  status ReportStatus @default(SUBMITTED)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  liveEvidence LiveEvidence[]
-  reporter User @relation(fields: [reporterId], references: [id])
-  location PollutionLocation @relation(fields: [locationId], references: [id])
+  status               ReportStatus      @default(SUBMITTED)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+  liveEvidence         LiveEvidence[]
+  reporter             User              @relation(fields: [reporterId], references: [id])
+  location             PollutionLocation @relation(fields: [locationId], references: [id])
+
   @@index([status])
   @@index([reporterId])
 }
+
 model Campaign {
-  id String @id @default(uuid())
-  title String
-  description String?
-  locationId String
-  startsAt DateTime
-  endsAt DateTime
-  capacity Int?
-  safetyInstructions String?
-  priorityLevel String @default("NORMAL")
-  wasteCategory WasteCategory?
-  timeSlots String[]
-  emergencyContact String?
-  suspendedReason String?
+  id                  String                 @id @default(uuid())
+  title               String
+  description         String?
+  locationId          String
+  startsAt            DateTime
+  endsAt              DateTime
+  capacity            Int?
+  safetyInstructions  String?
+  priorityLevel       String                 @default("NORMAL")
+  wasteCategory       WasteCategory?
+  timeSlots           String[]
+  emergencyContact    String?
+  suspendedReason     String?
   statusBeforeSuspend CampaignStatus?
-  groupId String?
-  reminderSent Boolean @default(false)
-  status CampaignStatus @default(DRAFT)
-  createdById String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  location PollutionLocation @relation(fields: [locationId], references: [id])
-  createdBy User @relation(fields: [createdById], references: [id])
-  reservations CampaignReservation[]
-  participants Participant[]
-  certificates Certificate[]
-  group Group? @relation("AssignedGroup", fields: [groupId], references: [id])
-  requests ParticipationRequest[]
-  completion CompletionReport?
-  approvals CertificateApproval[]
+  groupId             String?
+  reminderSent        Boolean                @default(false)
+  status              CampaignStatus         @default(DRAFT)
+  createdById         String
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+  location            PollutionLocation      @relation(fields: [locationId], references: [id])
+  createdBy           User                   @relation(fields: [createdById], references: [id])
+  reservations        CampaignReservation[]
+  participants        Participant[]
+  certificates        Certificate[]
+  group               Group?                 @relation("AssignedGroup", fields: [groupId], references: [id])
+  requests            ParticipationRequest[]
+  completion          CompletionReport?
+  approvals           CertificateApproval[]
+
   @@index([status, startsAt])
   @@index([locationId])
 }
+
 model CampaignReservation {
-  id String @id @default(uuid())
-  campaignId String
-  groupId String
-  reservedById String
-  preferredStart DateTime?
-  preferredEnd DateTime?
-  slot String?
+  id                 String            @id @default(uuid())
+  campaignId         String
+  groupId            String
+  reservedById       String
+  preferredStart     DateTime?
+  preferredEnd       DateTime?
+  slot               String?
   expectedVolunteers Int?
-  adminNote String?
-  status ReservationStatus @default(PENDING)
-  createdAt DateTime @default(now())
-  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  group Group @relation(fields: [groupId], references: [id])
-  reservedBy User @relation(fields: [reservedById], references: [id])
+  adminNote          String?
+  status             ReservationStatus @default(PENDING)
+  createdAt          DateTime          @default(now())
+  campaign           Campaign          @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  group              Group             @relation(fields: [groupId], references: [id])
+  reservedBy         User              @relation(fields: [reservedById], references: [id])
+
   @@unique([campaignId, groupId])
 }
+
 model Participant {
-  id String @id @default(uuid())
-  campaignId String
-  userId String
-  qrToken String @unique @default(uuid())
-  registeredAt DateTime @default(now())
-  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  attendance Attendance?
+  id           String      @id @default(uuid())
+  campaignId   String
+  userId       String
+  qrToken      String      @unique @default(uuid())
+  registeredAt DateTime    @default(now())
+  campaign     Campaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attendance   Attendance?
+
   @@unique([campaignId, userId])
 }
+
 model Attendance {
-  id String @id @default(uuid())
-  participantId String @unique
-  checkInAt DateTime @default(now())
-  checkOutAt DateTime?
-  hours Float?
-  verified Boolean @default(false)
-  participant Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  id            String      @id @default(uuid())
+  participantId String      @unique
+  checkInAt     DateTime    @default(now())
+  checkOutAt    DateTime?
+  hours         Float?
+  verified      Boolean     @default(false)
+  participant   Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
 }
+
 model Certificate {
-  id String @id @default(uuid())
-  userId String
-  campaignId String
-  serial String @unique
-  issuedAt DateTime @default(now())
-  hours Float @default(0)
-  status CertStatus @default(ISSUED)
+  id           String     @id @default(uuid())
+  userId       String
+  campaignId   String
+  serial       String     @unique
+  issuedAt     DateTime   @default(now())
+  hours        Float      @default(0)
+  status       CertStatus @default(ISSUED)
   approvedById String?
-  revokedAt DateTime?
-  user User @relation(fields: [userId], references: [id])
-  campaign Campaign @relation(fields: [campaignId], references: [id])
+  revokedAt    DateTime?
+  user         User       @relation(fields: [userId], references: [id])
+  campaign     Campaign   @relation(fields: [campaignId], references: [id])
+
   @@unique([userId, campaignId])
 }
+
 model Notification {
-  id String @id @default(uuid())
-  userId String
-  title String
-  body String
-  readAt DateTime?
-  createdAt DateTime @default(now())
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String    @id @default(uuid())
+  userId    String
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId, readAt])
 }
+
 model DeviceToken {
-  id String @id @default(uuid())
+  id     String @id @default(uuid())
   userId String
-  token String @unique
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token  String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
+
 model PasswordResetToken {
-  id String @id @default(uuid())
-  userId String
-  tokenHash String @unique
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
   expiresAt DateTime
-  usedAt DateTime?
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usedAt    DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
+
 model AuditLog {
-  id String @id @default(uuid())
-  actorId String?
-  action String
-  entity String?
-  entityId String?
-  meta Json?
+  id        String   @id @default(uuid())
+  actorId   String?
+  action    String
+  entity    String?
+  entityId  String?
+  meta      Json?
   createdAt DateTime @default(now())
-  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
   @@index([actorId])
   @@index([createdAt])
 }
 
 model PriorityConfig {
-  id Int @id @default(1)
-  wReports Float @default(2)
-  wVolume Float @default(1.5)
-  wHazard Float @default(10)
-  wImpact Float @default(1)
-  wRepeat Float @default(3)
+  id               Int   @id @default(1)
+  wReports         Float @default(2)
+  wVolume          Float @default(1.5)
+  wHazard          Float @default(10)
+  wImpact          Float @default(1)
+  wRepeat          Float @default(3)
   hotspotThreshold Float @default(25)
 }
 
 model ParticipationRequest {
-  id String @id @default(uuid())
+  id         String              @id @default(uuid())
   campaignId String
-  userId String
-  status ParticipationStatus @default(PENDING)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     String
+  status     ParticipationStatus @default(PENDING)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+  campaign   Campaign            @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@unique([campaignId, userId])
   @@index([campaignId, status])
 }
+
 model CompletionReport {
-  id String @id @default(uuid())
-  campaignId String @unique
+  id            String         @id @default(uuid())
+  campaignId    String         @unique
   submittedById String
-  description String
-  actualDate DateTime
+  description   String
+  actualDate    DateTime
   durationHours Float
-  wasteKg Float?
-  beforePhotos String[]
-  afterPhotos String[]
-  status EvidenceStatus @default(SUBMITTED)
-  verifiedById String?
-  adminNote String?
-  createdAt DateTime @default(now())
-  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  wasteKg       Float?
+  beforePhotos  String[]
+  afterPhotos   String[]
+  status        EvidenceStatus @default(SUBMITTED)
+  verifiedById  String?
+  adminNote     String?
+  createdAt     DateTime       @default(now())
+  campaign      Campaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
 }
+
 model CertificateApproval {
-  id String @id @default(uuid())
-  campaignId String
-  userId String
-  approved Boolean
+  id          String   @id @default(uuid())
+  campaignId  String
+  userId      String
+  approved    Boolean
   decidedById String
-  decidedAt DateTime @default(now())
-  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  decidedAt   DateTime @default(now())
+  campaign    Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@unique([campaignId, userId])
 }
+
 model CertificateTemplate {
-  id Int @id @default(1)
-  heading String @default("Certificate of Participation")
-  body String @default("is awarded in recognition of verified volunteer service in the river conservation campaign")
-  accent String @default("#1f4d3a")
-  signatory String @default("Thamirabarani Guardian")
+  id        Int      @id @default(1)
+  heading   String   @default("Certificate of Participation")
+  body      String   @default("is awarded in recognition of verified volunteer service in the river conservation campaign")
+  accent    String   @default("#1f4d3a")
+  signatory String   @default("Thamirabarani Guardian")
   updatedAt DateTime @updatedAt
 }
 
 model LiveEvidence {
-  id String @id @default(uuid())
-  ref String @unique
-  volunteerId String
-  reportId String?
-  campaignId String?
-  activityType WasteCategory
-  originalFile String
-  evidenceFile String
-  latitude Float
-  longitude Float
-  gpsAccuracy Float
+  id               String           @id @default(uuid())
+  ref              String           @unique
+  volunteerId      String
+  reportId         String?
+  campaignId       String?
+  activityType     WasteCategory
+  originalFile     String
+  evidenceFile     String
+  latitude         Float
+  longitude        Float
+  gpsAccuracy      Float
   captureTimestamp DateTime
-  serverTimestamp DateTime @default(now())
-  description String?
-  clientKey String
-  status LiveStatus @default(SUBMITTED)
-  adminRemarks String?
-  verifiedById String?
-  verifiedAt DateTime?
-  createdAt DateTime @default(now())
-  volunteer User @relation("EvVolunteer", fields: [volunteerId], references: [id])
-  verifiedBy User? @relation("EvReviewer", fields: [verifiedById], references: [id])
-  report PollutionReport? @relation(fields: [reportId], references: [id])
+  serverTimestamp  DateTime         @default(now())
+  description      String?
+  clientKey        String
+  status           LiveStatus       @default(SUBMITTED)
+  adminRemarks     String?
+  verifiedById     String?
+  verifiedAt       DateTime?
+  createdAt        DateTime         @default(now())
+  volunteer        User             @relation("EvVolunteer", fields: [volunteerId], references: [id])
+  verifiedBy       User?            @relation("EvReviewer", fields: [verifiedById], references: [id])
+  report           PollutionReport? @relation(fields: [reportId], references: [id])
+
   @@unique([volunteerId, clientKey])
   @@index([status])
   @@index([reportId])
