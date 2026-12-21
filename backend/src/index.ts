@@ -18,7 +18,9 @@ import { adminCenter } from "./routes/admin";
 import path from "path";
 import { UPLOAD_DIR } from "./lib/upload";
 
-export const app = express();
+const app = express();
+// Vercel runs behind a proxy: needed for correct client IPs (rate limiting).
+app.set("trust proxy", 1);
 app.use(
   helmet({
     contentSecurityPolicy: {
@@ -141,3 +143,8 @@ if (require.main === module) {
   );
   setInterval(() => sendReminders().catch(console.error), 3600_000);
 }
+
+export default app;
+// Vercel needs the module itself to be the Express app, not { app, default }.
+// This line must stay last.
+module.exports = app;
