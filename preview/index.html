@@ -1,0 +1,92 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Thamirabarani Guardian: Part 2 Preview</title>
+<meta name="claude:search" content="Interactive UI preview of Thamirabarani Guardian, a river conservation platform. Tabs for reporting garbage with a draggable map pin, a pollution map with filters, a group directory with join requests, and a group leader dashboard. Sample data only; resembles a civic-tech volunteering app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--g:#1f4d3a;--t:#1d7f84;--s:#e7efe9;--bg:#faf8f3;--card:#fff;--ink:#27313a;--mut:#667;--gold:#b08d3c;--line:#dde3df;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121a17;--card:#1b2622;--ink:#e8eeea;--mut:#9aa8a1;--line:#2c3a34;--s:#223029;--g:#7fc4a0}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Georgia,'Times New Roman',serif}
+header{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+h1{font-size:18px;margin:0;color:var(--g);letter-spacing:.04em}nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+button,select,input,textarea{font:inherit;color:inherit}nav button{border:0;background:none;padding:8px 12px;border-radius:8px;cursor:pointer;color:var(--mut)}
+nav button.on{background:var(--s);color:var(--g);font-weight:600}main{max-width:960px;margin:auto;padding:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.stat b{display:block;font-size:26px;color:var(--g)}
+.btn{background:var(--g);color:#fff;border:0;border-radius:8px;padding:9px 16px;cursor:pointer}.btn.alt{background:none;color:var(--g);border:1px solid var(--g)}.btn:disabled{opacity:.5}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}input,select,textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+svg.map{width:100%;height:340px;background:var(--s);border-radius:10px;border:1px solid var(--line);cursor:crosshair}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--s);font-size:12px;color:var(--g)}.hot{background:#f3dfc0;color:#7a5410}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.msg{color:var(--t);font-size:13px;min-height:18px}
+.gmap{width:100%;height:340px;border-radius:10px;border:1px solid var(--line)}
+.hide{display:none}small{color:var(--mut)}
+</style></head><body>
+<header><h1>THAMIRABARANI GUARDIAN</h1><nav id="nav"></nav></header><main id="m"></main>
+<script>
+// PASTE YOUR GOOGLE MAPS API KEY BETWEEN THE QUOTES (leave empty to use the drawn canvas)
+const GOOGLE_MAPS_API_KEY="";
+const BOX={n:8.76,s:8.66,w:77.65,e:77.85}; // area around Tirunelveli
+const toLL=p=>({lat:BOX.n-(BOX.n-BOX.s)*p.y/100,lng:BOX.w+(BOX.e-BOX.w)*p.x/100});
+const toXY=(lat,lng)=>({x:(lng-BOX.w)/(BOX.e-BOX.w)*100,y:(BOX.n-lat)/(BOX.n-BOX.s)*100});
+const metres=(a,b)=>{const p=toLL(a),q=toLL(b);return Math.hypot((p.lat-q.lat)*111320,(p.lng-q.lng)*111320*Math.cos(p.lat*Math.PI/180))};
+let gReady=false,gFailed=false,gMap=null,gEl=null,gMarks=[],gPick=false;
+const CATS=["Plastic","Food","Textile","Religious","Medical","Hazardous","Mixed","Other"];
+const STAGES=["Submitted","Under verification","Verified","Prioritized","Campaign assigned","Cleaning in progress","Cleaning completed","Closed"];
+const W={wReports:2,wVol:1.5,wHaz:10,wImpact:1};const HOT=25;
+const S={tab:"report",pin:{x:50,y:50},reports:[],groups:[
+ {n:"Sample College NSS Unit",t:"NSS",loc:"Sample District",m:42,l:"Sample Leader",d:"Student volunteers for river care."},
+ {n:"Sample Youth Club",t:"Youth Club",loc:"Sample Town",m:18,l:"Sample Leader",d:"Weekend clean-up volunteers."}],
+ reqs:[{u:"Sample Volunteer A"},{u:"Sample Volunteer B"}],members:1,invites:[],mapFilter:"All",joined:{},msg:""};
+const $=(h)=>{const d=document.createElement("div");d.innerHTML=h;return d};
+function score(r){const near=S.reports.filter(o=>o!==r&&metres(o,r)<500).length;
+ return W.wReports*near+W.wVol*r.vol+(["Medical","Hazardous"].includes(r.cat)?W.wHaz:0)+W.wImpact*({Hazardous:5,Medical:5,Plastic:3,Mixed:3}[r.cat]||1)}
+function draw(){const nav=document.getElementById("nav");nav.innerHTML="";
+ [["report","Report"],["mine","My reports"],["map","Map"],["groups","Groups"],["leader","Leader"]].forEach(([k,l])=>{const b=document.createElement("button");b.textContent=l;b.className=S.tab===k?"on":"";b.onclick=()=>{S.tab=k;S.msg="";draw()};nav.append(b)});
+ const m=document.getElementById("m");m.innerHTML="";m.append(views[S.tab]());showMap()}
+function mapSvg(items,pick){let s=`<svg class="map" viewBox="0 0 100 70" id="svg" preserveAspectRatio="none"><path d="M0 40 C25 20 40 55 65 35 S90 30 100 20 V30 C90 42 75 45 65 48 S25 66 0 52Z" fill="#1d7f8433" stroke="#1d7f84" stroke-width=".4"/><text x="2" y="6" font-size="3" fill="#667">Schematic canvas (sample only, not real geography)</text>`;
+ items.forEach(r=>{const hot=r.sc>=HOT;s+=`<circle cx="${r.x}" cy="${r.y*.7}" r="${hot?3.2:2}" fill="${hot?"#b0661c":"#1f4d3a"}" opacity=".85"/>`});
+ if(pick)s+=`<circle cx="${S.pin.x}" cy="${S.pin.y*.7}" r="2.6" fill="#b08d3c" stroke="#fff" stroke-width=".6"/>`;return s+"</svg>"}
+// One Google map is created and reused, so switching tabs does not count as a new map load
+function marker(pos,color,size){return new google.maps.Marker({map:gMap,position:pos,clickable:false,icon:{path:google.maps.SymbolPath.CIRCLE,scale:size,fillColor:color,fillOpacity:.9,strokeColor:"#fff",strokeWeight:2}})}
+function showMap(){const svg=document.querySelector("svg.map");if(!svg||!gReady||gFailed)return;
+ const pick=S.tab==="report";
+ if(!gMap){gEl=document.createElement("div");gEl.className="gmap";
+  gMap=new google.maps.Map(gEl,{center:toLL(S.pin),zoom:13,streetViewControl:false});
+  gMap.addListener("click",e=>{if(!gPick)return;S.pin=toXY(e.latLng.lat(),e.latLng.lng());paint()})}
+ svg.replaceWith(gEl);gPick=pick;if(pick)gMap.setCenter(toLL(S.pin));paint()}
+function paint(){gMarks.forEach(k=>k.setMap(null));
+ const items=gPick?[]:S.reports.filter(r=>S.mapFilter==="All"||r.cat===S.mapFilter);
+ gMarks=items.map(r=>marker(toLL(r),r.sc>=HOT?"#b0661c":"#1f4d3a",r.sc>=HOT?11:7));
+ if(gPick)gMarks.push(marker(toLL(S.pin),"#b08d3c",9))}
+window.initMap=()=>{gReady=true;showMap()};
+window.gm_authFailure=()=>{gFailed=true;draw();const m=document.getElementById("m");m.prepend($('<div class="card">Google Maps rejected the API key, so the drawn canvas is shown. Open the browser console (F12) to see why.</div>').firstChild)};
+if(GOOGLE_MAPS_API_KEY){const t=document.createElement("script");t.async=true;
+ t.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}&loading=async&callback=initMap`;document.head.append(t)}
+const views={
+report(){const d=$(`<div class="card"><h2>Report garbage</h2><label>Photo (JPEG, PNG or WebP, max 5 MB)</label><input type="file" id="ph" accept="image/*" capture="environment">
+<label>Location</label><div class="row"><small id="gps">Click the map to place or adjust the pin.</small><button class="btn alt" id="g">Use my GPS</button></div>${mapSvg([],true)}
+<label>Category</label><select id="c">${CATS.map(c=>`<option>${c}</option>`)}</select><label>Waste volume (1 to 5)</label><input id="v" type="number" min="1" max="5" value="1"><label>Description (optional)</label><textarea id="d" rows="2"></textarea>
+<p><button class="btn" id="go">Submit report</button></p><div class="msg" id="msg">${S.msg}</div></div>`);
+ const svg=d.querySelector("svg");svg.onclick=e=>{const r=svg.getBoundingClientRect();S.pin={x:(e.clientX-r.left)/r.width*100,y:(e.clientY-r.top)/r.height*100};draw()};
+ d.querySelector("#g").onclick=()=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{d.querySelector("#gps").textContent=`GPS captured: ${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)} (±${Math.round(p.coords.accuracy)} m)`;S.pin=toXY(p.coords.latitude,p.coords.longitude);if(gMap&&!gFailed){gMap.setCenter(toLL(S.pin));paint()}},()=>d.querySelector("#gps").textContent="GPS permission denied. Place the pin manually."):0;
+ d.querySelector("#go").onclick=()=>{const f=d.querySelector("#ph").files[0],msg=d.querySelector("#msg");
+  if(!f)return msg.textContent="Please add a photo.";if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size>5e6)return msg.textContent="Photo must be JPEG, PNG or WebP under 5 MB.";
+  const r={x:S.pin.x,y:S.pin.y,cat:d.querySelector("#c").value,vol:+d.querySelector("#v").value,desc:d.querySelector("#d").value,stage:0,id:"R-"+(S.reports.length+1001)};
+  if(S.reports.some(o=>o.cat===r.cat&&metres(o,r)<100)&&!confirm("A similar report exists nearby. Submit anyway?"))return;
+  r.sc=score(r);S.reports.push(r);S.msg=`Submitted as ${r.id}.`;S.tab="mine";draw()};return d},
+mine(){const d=$(`<div class="card"><h2>My reports</h2>${S.msg?`<div class="msg">${S.msg}</div>`:""}${S.reports.length?"":"<p><small>No reports yet. Submit one from the Report tab.</small></p>"}</div>`);
+ S.reports.forEach(r=>d.firstChild.append($(`<div class="row" style="border-top:1px solid var(--line);padding:10px 0"><div><b>${r.id}</b> · ${r.cat}<br><small>Priority ${r.sc.toFixed(1)}</small></div><span class="tag">${STAGES[r.stage]}</span></div>`)));return d},
+map(){const d=$(`<div class="card"><div class="row"><h2>Pollution map</h2><select id="f" style="width:auto"><option>All</option>${CATS.map(c=>`<option ${S.mapFilter===c?"selected":""}>${c}</option>`)}</select></div>${mapSvg(S.reports.filter(r=>S.mapFilter==="All"||r.cat===S.mapFilter))}<p><small>Orange markers are hotspots (score ≥ ${HOT}). Weights are configurable server-side. Reports you submit appear here for the preview; in the app only verified reports show for regular users.</small></p></div>`);
+ d.querySelector("#f").onchange=e=>{S.mapFilter=e.target.value;draw()};return d},
+groups(){const d=$(`<div class="card"><div class="row"><h2>Group directory</h2><button class="btn" id="cg">Create a group</button></div><input id="q" placeholder="Search groups or places" style="margin:10px 0"><div id="l"></div><div class="msg">${S.msg}</div></div>`);
+ const list=()=>{const q=d.querySelector("#q").value.toLowerCase(),l=d.querySelector("#l");l.innerHTML="";S.groups.filter(g=>(g.n+g.loc).toLowerCase().includes(q)).forEach((g,i)=>{const e=$(`<div class="row" style="border-top:1px solid var(--line);padding:10px 0"><div><b>${g.n}</b> <span class="tag">${g.t}</span><br><small>${g.loc} · ${g.m} members · Leader: ${g.l}<br>${g.d}</small></div><button class="btn alt">${S.joined[g.n]?"Requested":"Request to join"}</button></div>`);
+  e.querySelector("button").onclick=()=>{S.joined[g.n]=1;S.msg="Request sent. The leader has been notified.";draw()};l.append(e)})};
+ d.querySelector("#q").oninput=list;list();d.querySelector("#cg").onclick=()=>{const n=prompt("Group name (min 3 characters)");if(n&&n.trim().length>=3){S.groups.unshift({n:n.trim(),t:"Independent",loc:"Not set",m:1,l:"You",d:"New group"});S.msg="Group created. You are now its leader.";S.tab="leader";draw()}else if(n!==null)alert("Name too short.")};return d},
+leader(){const d=$(`<div><div class="grid"><div class="card stat"><b>${S.members}</b>Members</div><div class="card stat"><b>${S.reqs.length}</b>Pending requests</div><div class="card stat"><b>0</b>Campaigns</div><div class="card stat"><b>0</b>Certificates</div></div>
+<div class="card"><h3>Membership requests</h3><div id="r">${S.reqs.length?"":"<small>No pending requests.</small>"}</div></div>
+<div class="card"><h3>Invitation links</h3><button class="btn" id="i">Generate link</button> <div id="il"></div></div></div>`);
+ S.reqs.forEach((q,i)=>{const e=$(`<div class="row" style="padding:6px 0"><span>${q.u}</span><span><button class="btn">Accept</button> <button class="btn alt">Reject</button></span></div>`);const [a,r]=e.querySelectorAll("button");
+  a.onclick=()=>{S.members++;S.reqs.splice(i,1);draw()};r.onclick=()=>{S.reqs.splice(i,1);draw()};d.querySelector("#r").append(e)});
+ const il=d.querySelector("#il");S.invites.forEach((v,i)=>{const u=`https://example.org/join/${v.t}`;const e=$(`<div class="row" style="padding:6px 0"><small>${v.rev?"<s>"+u+"</s> (revoked)":u+" · expires in 7 days"}</small><span><button class="btn alt">Copy</button> <a class="btn alt" style="text-decoration:none" target="_blank" href="https://wa.me/?text=${encodeURIComponent(u)}">WhatsApp</a> <button class="btn alt">Revoke</button></span></div>`);
+  const [c,,rv]=e.querySelectorAll("button,a");c.onclick=()=>navigator.clipboard?.writeText(u).then(()=>alert("Copied"));rv.onclick=()=>{v.rev=1;draw()};il.append(e)});
+ d.querySelector("#i").onclick=()=>{S.invites.push({t:Math.random().toString(36).slice(2,12)});draw()};return d}};
+draw();
+</script></body></html>

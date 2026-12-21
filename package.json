@@ -1,0 +1,19 @@
+{
+  "name": "thamirabarani-guardian",
+  "private": true,
+  "workspaces": [
+    "backend"
+  ],
+  "scripts": {
+    "setup": "npm install && npm run db:push && npm run seed",
+    "dev": "npm run dev -w backend",
+    "build": "npm run build -w backend",
+    "start": "npm run build -w backend && npm run start -w backend",
+    "generate": "npm run generate -w backend",
+    "db:push": "npm run db:push -w backend",
+    "seed": "npm run seed -w backend",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "test": "npm run test -w backend"
+  }
+}

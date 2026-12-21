@@ -1,0 +1,9 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "1. Install + DB tables + Admin", "type": "shell", "command": "npm run setup", "problemMatcher": [] },
+    { "label": "Start database (Docker)", "type": "shell", "command": "npm run db:up", "problemMatcher": [] },
+    { "label": "Run app (dev)", "type": "shell", "command": "npm run dev", "isBackground": true, "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true } }
+  ]
+}

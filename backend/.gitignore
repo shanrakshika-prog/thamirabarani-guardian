@@ -1,0 +1,7 @@
+
+.env
+node_modules/
+private-evidence/
+uploads/
+*.bak
+fix-schema.js
