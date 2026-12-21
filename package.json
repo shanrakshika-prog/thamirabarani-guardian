@@ -1,5 +1,6 @@
 {
   "name": "thamirabarani-guardian",
+  "version": "1.0.0",
   "private": true,
   "workspaces": [
     "backend"
@@ -14,6 +15,7 @@
     "seed": "npm run seed -w backend",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
-    "test": "npm run test -w backend"
+    "test": "npm run test -w backend",
+    "postinstall": "npm run generate -w backend"
   }
 }
